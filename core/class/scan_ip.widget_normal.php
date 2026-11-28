@@ -74,10 +74,13 @@ class scan_ip_widget_normal extends eqLogic {
             }
         }
 
-        // 5. Gestion des Bridges et de la Config uniquement si l'ip a changé pour éviter les traitements inutiles
+        // 5. Gestion des Bridges et de la Config uniquement si l'ip ou les associations ont changé,
+        // pour éviter les traitements inutiles (une association ajoutée reçoit l'ip actuelle sans attendre qu'elle change)
         $oldIp = $_eqlogic->getConfiguration('last_ip_v4');
-        if (!empty($device["ip_v4"]) && $oldIp != $device["ip_v4"]) {
+        $associations = scan_ip_bridges::bridges_associationsSignature($_eqlogic);
+        if (!empty($device["ip_v4"]) && ($oldIp != $device["ip_v4"] || $_eqlogic->getConfiguration('bridges_applied') !== $associations)) {
             $_eqlogic->setConfiguration('last_ip_v4', $device["ip_v4"]);
+            $_eqlogic->setConfiguration('bridges_applied', $associations);
             $_eqlogic->save(true);
             scan_ip_bridges::majElementsAssocies($_eqlogic, $device);
         }

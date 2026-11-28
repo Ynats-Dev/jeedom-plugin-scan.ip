@@ -1125,6 +1125,19 @@ class scan_ip_bridges extends eqLogic {
         }
     }
 
+    // Empreinte des associations d'un équipement : permet de les appliquer dès qu'elles changent
+    public static function bridges_associationsSignature($_eqlogic){
+        $values = array();
+        for ($index = 1; $index <= self::$_defaut_bridges_by_equipement; $index++) {
+            $value = $_eqlogic->getConfiguration("plug_element_plugin_" . $index);
+            if ($value != "") {
+                $values[] = $value;
+            }
+        }
+        sort($values);
+        return md5(implode("\n", $values));
+    }
+
     public static function majElementsAssocies($_eqlogic, $_device){
         log::add('scan_ip', 'debug', 'majElementsAssocies :. ' . __('Lancement', __FILE__));
         if (empty($_device["ip_v4"])) {
