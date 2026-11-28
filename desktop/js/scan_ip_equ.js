@@ -109,30 +109,46 @@ function scanIpSetAssociationValue($select, value) {
     $select.val(value);
 }
 
-// Affiche les associations renseignées + au moins une ligne vide ; renumérote les lignes visibles
+// Affiche les associations renseignées + au moins une ligne vide ; renumérote les lignes affichées.
+// L'état affiché est porté par la classe scanip-assoc-shown (et non par :visible, faux quand l'onglet est masqué).
 function scanIpUpdateAssociationRows() {
     var $rows = $('#scanip_associations .scanip-assoc-row');
-    var hasEmptyVisible = false;
+    var hasEmptyShown = false;
+    var nbShown = 0;
     $rows.each(function () {
         var $row = $(this);
         var filled = !!$row.find('select').val();
-        var visible = filled || $row.hasClass('scanip-assoc-open');
-        if (!filled && visible) {
-            hasEmptyVisible = true;
+        var shown = filled || $row.hasClass('scanip-assoc-open');
+        if (!filled && shown) {
+            hasEmptyShown = true;
         }
-        $row.toggle(visible);
+        if (shown) {
+            nbShown++;
+        }
+        $row.toggleClass('scanip-assoc-shown', shown).toggle(shown);
     });
-    if (!hasEmptyVisible && !$rows.filter(':visible').length) {
-        $rows.first().addClass('scanip-assoc-open').show();
-        hasEmptyVisible = true;
+    if (nbShown === 0) {
+        $rows.first().addClass('scanip-assoc-open scanip-assoc-shown').show();
+        hasEmptyShown = true;
     }
     var num = 0;
-    $rows.filter(':visible').each(function () {
+    $rows.filter('.scanip-assoc-shown').each(function () {
         num++;
+        var $select = $(this).find('select');
         $(this).find('.scanip-assoc-label').text('{{Association}} ' + num);
-        $(this).find('.scanip-assoc-clear').toggleClass('disabled', !$(this).find('select').val());
+        $(this).find('.scanip-assoc-clear').toggleClass('disabled', !$select.val());
+        scanIpUpdateAssociationDetail($select);
     });
-    $('#bt_scanipAssocAdd').toggle(!hasEmptyVisible && $rows.filter(':hidden').length > 0);
+    $('#bt_scanipAssocAdd').toggle(!hasEmptyShown && $rows.not('.scanip-assoc-shown').length > 0);
+}
+
+// Affiche devant le menu le groupe de l'élément choisi (plugin :: équipement), les noms seuls pouvant se répéter
+function scanIpUpdateAssociationDetail($select) {
+    var $option = $select.find('option:selected');
+    var group = $select.val() ? ($option.closest('optgroup').attr('label') || '') : '';
+    var $detail = $select.closest('.input-group').find('.scanip-assoc-detail');
+    $detail.text(group).attr('title', group).toggle(group !== '');
+    $select.attr('title', group !== '' ? group + ' : ' + $option.text() : '');
 }
 
 $('#scanip_associations').off('change', 'select.plug_element_plugin').on('change', 'select.plug_element_plugin', function () {
@@ -150,15 +166,15 @@ $('#scanip_associations').off('click', '.scanip-assoc-clear').on('click', '.scan
     }
     var $row = $(this).closest('.scanip-assoc-row');
     $row.find('select').val('').trigger('change');
-    // La ligne vidée disparaît s'il reste une autre ligne visible
-    if ($('#scanip_associations .scanip-assoc-row:visible').length > 1) {
+    // La ligne vidée disparaît s'il reste une autre ligne affichée
+    if ($('#scanip_associations .scanip-assoc-row.scanip-assoc-shown').length > 1) {
         $row.removeClass('scanip-assoc-open');
         scanIpUpdateAssociationRows();
     }
 });
 
 $('#bt_scanipAssocAdd').off('click').on('click', function () {
-    $('#scanip_associations .scanip-assoc-row:hidden').first().addClass('scanip-assoc-open');
+    $('#scanip_associations .scanip-assoc-row').not('.scanip-assoc-shown').first().addClass('scanip-assoc-open');
     scanIpUpdateAssociationRows();
 });
 

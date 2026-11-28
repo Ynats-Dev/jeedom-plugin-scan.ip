@@ -1019,6 +1019,7 @@ class scan_ip_bridges extends eqLogic {
                 echo '<label class="col-sm-3 control-label scanip-assoc-label">' . __('Association', __FILE__) . ' ' . $index . '</label>';
                 echo '<div class="col-sm-5">';
                 echo '<div class="input-group">';
+                echo '<span class="input-group-addon scanip-assoc-detail" style="display:none;"></span>';
                 echo '<select class="form-control eqLogicAttr plug_element_plugin plug_element_plugin_' . $index . '" data-index="' . $index . '" data-l1key="configuration" data-l2key="plug_element_plugin_' . $index . '">';
                 echo '<option value="">' . __('Sélectionnez un élément', __FILE__) . '</option>';
                 echo $selection;
