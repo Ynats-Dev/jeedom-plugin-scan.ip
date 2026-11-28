@@ -82,10 +82,10 @@ function scanIpRefreshAssociations(_eqLogic) {
             return;
         }
         // Éléments déjà associés à un autre équipement : retirés des listes (sauf s'ils sont sélectionnés ici)
-        var current = $('#mac_id').val();
+        var current = $('.eqLogicAttr[data-l1key="id"]').val();
         var taken = {};
-        $.each(result, function (mac, values) {
-            if (mac != current) {
+        $.each(result, function (id, values) {
+            if (id != current) {
                 $.each(values, function (key, value) {
                     taken[value] = true;
                 });
@@ -131,24 +131,32 @@ function scanIpUpdateAssociationRows() {
         $rows.first().addClass('scanip-assoc-open scanip-assoc-shown').show();
         hasEmptyShown = true;
     }
+    scanIpDisableUsedAssociations();
     var num = 0;
     $rows.filter('.scanip-assoc-shown').each(function () {
         num++;
-        var $select = $(this).find('select');
         $(this).find('.scanip-assoc-label').text('{{Association}} ' + num);
-        $(this).find('.scanip-assoc-clear').toggleClass('disabled', !$select.val());
-        scanIpUpdateAssociationDetail($select);
+        $(this).find('.scanip-assoc-clear').toggleClass('disabled', !$(this).find('select').val());
     });
     $('#bt_scanipAssocAdd').toggle(!hasEmptyShown && $rows.not('.scanip-assoc-shown').length > 0);
 }
 
-// Affiche devant le menu le groupe de l'élément choisi (plugin :: équipement), les noms seuls pouvant se répéter
-function scanIpUpdateAssociationDetail($select) {
-    var $option = $select.find('option:selected');
-    var group = $select.val() ? ($option.closest('optgroup').attr('label') || '') : '';
-    var $detail = $select.closest('.input-group').find('.scanip-assoc-detail');
-    $detail.text(group).attr('title', group).toggle(group !== '');
-    $select.attr('title', group !== '' ? group + ' : ' + $option.text() : '');
+// Un même élément ne peut être choisi qu'une fois : grisé dans les autres lignes de l'équipement
+function scanIpDisableUsedAssociations() {
+    var $selects = $('#scanip_associations select.plug_element_plugin');
+    var used = {};
+    $selects.each(function () {
+        var value = $(this).val();
+        if (value) {
+            used[value] = this;
+        }
+    });
+    $selects.each(function () {
+        var select = this;
+        $(select).find('option').each(function () {
+            this.disabled = this.value !== '' && used[this.value] !== undefined && used[this.value] !== select;
+        });
+    });
 }
 
 $('#scanip_associations').off('change', 'select.plug_element_plugin').on('change', 'select.plug_element_plugin', function () {

@@ -990,7 +990,7 @@ class scan_ip_bridges extends eqLogic {
         // Options regroupées par plugin (les éléments sont déjà triés par plugin puis par nom)
         $groups = array();
         foreach ($elements as $element) {
-            $label = "[ " . $element["ip_v4"] . " ] " . $element["name"];
+            $label = "[ " . $element["ip_v4"] . " ] " . $element["plugin_print"] . " > " . $element["name"];
             if (!$element["enabled"]) {
                 $label .= " (" . __('bridge désactivé', __FILE__) . ")";
             }
@@ -1019,7 +1019,6 @@ class scan_ip_bridges extends eqLogic {
                 echo '<label class="col-sm-3 control-label scanip-assoc-label">' . __('Association', __FILE__) . ' ' . $index . '</label>';
                 echo '<div class="col-sm-5">';
                 echo '<div class="input-group">';
-                echo '<span class="input-group-addon scanip-assoc-detail" style="display:none;"></span>';
                 echo '<select class="form-control eqLogicAttr plug_element_plugin plug_element_plugin_' . $index . '" data-index="' . $index . '" data-l1key="configuration" data-l2key="plug_element_plugin_' . $index . '">';
                 echo '<option value="">' . __('Sélectionnez un élément', __FILE__) . '</option>';
                 echo $selection;
@@ -1067,12 +1066,12 @@ class scan_ip_bridges extends eqLogic {
         return !is_numeric($_id) || is_object(eqLogic::byId($_id));
     }
 
+    // Associations de chaque équipement Scan.Ip, par id d'équipement (valeurs au format actuel des bridges)
     public static function bridges_getAllAssignEquipement($_ouput = NULL){
         log::add('scan_ip', 'debug', 'bridges_getAllAssignEquipement :. ' . __('Lancement', __FILE__));
-        $return = NULL;
+        $return = array();
 
         foreach (eqLogic::byType('scan_ip') as $scan_ip) {
-            $macId = $scan_ip->getConfiguration("mac_id");
             for ($i = 1; $i <= self::$_defaut_bridges_by_equipement; $i++) {
                 $plug = $scan_ip->getConfiguration("plug_element_plugin_" . $i);
                 if (!empty($plug)) {
@@ -1081,17 +1080,33 @@ class scan_ip_bridges extends eqLogic {
                         $scan_ip->setConfiguration("plug_element_plugin_" . $i, NULL);
                         $scan_ip->save();
                     } else {
-                        $return[$macId][] = $plug;
+                        $element = self::resolveValue($plug);
+                        $return[$scan_ip->getId()][] = ($element !== NULL) ? $element["value"] : $plug;
                     }
                 }
             }
         }
 
-        if ($_ouput == "json" and !empty($return)) {
-            return json_encode($return);
+        if ($_ouput == "json") {
+            return json_encode((object) $return);
         } else {
             return $return;
         }
+    }
+
+    // Équipement Scan.Ip (autre que $_exceptId) déjà associé à cet élément, NULL sinon
+    public static function bridges_getAssociatedElsewhere($_value, $_exceptId){
+        $element = self::resolveValue($_value);
+        $key = ($element !== NULL) ? $element["value"] : $_value;
+        $associations = self::getAssociations();
+        if (isset($associations[$key])) {
+            foreach ($associations[$key] as $id => $scan_ip) {
+                if ($id != $_exceptId) {
+                    return $scan_ip;
+                }
+            }
+        }
+        return NULL;
     }
 
     public static function bridges_startDeamons($_deamons = NULL){

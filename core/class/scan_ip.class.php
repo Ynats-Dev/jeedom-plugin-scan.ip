@@ -126,6 +126,30 @@ class scan_ip extends eqLogic {
         log::add('scan_ip', 'debug', '---------------------------------------------------------------------------------------');
     }
     
+    public function preSave() {
+        // Un élément ne peut être associé qu'à un seul équipement, et une seule fois :
+        // les doublons sont vidés (la première occurrence est gardée)
+        $seen = array();
+        for ($index = 1; $index <= scan_ip_bridges::$_defaut_bridges_by_equipement; $index++) {
+            $value = $this->getConfiguration("plug_element_plugin_" . $index);
+            if ($value == "") {
+                continue;
+            }
+            if (isset($seen[$value])) {
+                log::add('scan_ip', 'debug', 'preSave :. ' . sprintf(__('Association "%s" en double retirée', __FILE__), $value));
+                $this->setConfiguration("plug_element_plugin_" . $index, "");
+                continue;
+            }
+            $other = scan_ip_bridges::bridges_getAssociatedElsewhere($value, $this->getId());
+            if ($other !== NULL) {
+                log::add('scan_ip', 'warning', 'preSave :. ' . sprintf(__('Association "%s" retirée de %s : elle est déjà utilisée par %s', __FILE__), $value, $this->getHumanName(), $other->getHumanName()));
+                $this->setConfiguration("plug_element_plugin_" . $index, "");
+                continue;
+            }
+            $seen[$value] = TRUE;
+        }
+    }
+
     public function postSave() {
         log::add('scan_ip', 'debug', '---------------------------------------------------------------------------------------');
         log::add('scan_ip', 'debug', 'postSave :. '. __('Rafraichissement de la commande', __FILE__) .' : ' . $this->getId());

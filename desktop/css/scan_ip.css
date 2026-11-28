@@ -1208,10 +1208,3 @@ a.scanip-assoc:hover {
 #scanip_associations select.scanip-assoc-core {
     color: var(--al-warning-color, #cc8500) !important;
 }
-#scanip_associations .scanip-assoc-detail {
-    max-width: 45%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--scanip-accent);
-}
